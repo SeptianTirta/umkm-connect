@@ -1,0 +1,1 @@
+Selalu baca dan patuhi seluruh aturan arsitektur, tech stack, batasan database, dan panduan UI yang tertulis di `AGENTS.md` serta folder `docs/` (`001-MVP_PRD.md`, `002-DATABASE_SCHEMA.md`, `003-UI_GUIDELINES.md`, `004-TASKS.md`).
