@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Business;
 use App\Models\Category;
+use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Inventory;
 use App\Models\Product;
@@ -35,17 +36,24 @@ class ShoppingCartTest extends TestCase
         ]);
     }
 
-    public function test_guest_is_redirected_to_login_and_non_customers_are_forbidden(): void
+    public function test_guest_and_admin_are_denied_but_business_accounts_can_access_cart(): void
     {
         $this->get(route('cart.index'))->assertRedirect(route('login'));
 
         $owner = User::factory()->create(['role' => 'umkm_owner']);
+        $creativePartner = User::factory()->create(['role' => 'creative_partner']);
         $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($owner)->get(route('cart.index'))->assertForbidden();
+        $this->actingAs($owner)->get(route('cart.index'))->assertOk();
+        $this->actingAs($creativePartner)->get(route('cart.index'))->assertOk();
         $this->actingAs($admin)->get(route('cart.index'))->assertForbidden();
-        $this->actingAs($owner)->get(route('home'))->assertOk()->assertSee('class="cart-count">0</span>', false);
-        $this->actingAs($admin)->get(route('home'))->assertOk()->assertSee('class="cart-count">0</span>', false);
+        $this->actingAs($owner)->get(route('checkout.index'))->assertForbidden();
+        $this->actingAs($owner)->get(route('orders.index'))->assertForbidden();
+        $this->actingAs($creativePartner)->get(route('checkout.index'))->assertForbidden();
+        $this->actingAs($creativePartner)->get(route('orders.index'))->assertForbidden();
+        $this->actingAs($owner)->get(route('home'))->assertOk()->assertSee('href="'.route('cart.index').'"', false);
+        $this->actingAs($creativePartner)->get(route('home'))->assertOk()->assertSee('href="'.route('cart.index').'"', false);
+        $this->actingAs($admin)->get(route('home'))->assertOk()->assertDontSee('href="'.route('cart.index').'"', false);
     }
 
     public function test_customer_can_add_physical_and_creative_items_and_accumulate_quantity(): void
@@ -85,7 +93,77 @@ class ShoppingCartTest extends TestCase
 
         $this->get(route('cart.index'))
             ->assertOk()
+            ->assertSee('href="'.route('cart.index').'"', false)
             ->assertSee('class="cart-count">7</span>', false);
+    }
+
+    public function test_business_accounts_monitor_only_their_own_products_in_customer_carts(): void
+    {
+        [$owner, $ownerBusiness] = $this->createBusiness('Toko Pemilik');
+        [$creativePartner, $creativeBusiness] = $this->createBusiness('Studio Kreatif', 'approved', true);
+        [, $otherBusiness] = $this->createBusiness('Toko Lain');
+        $ownerProduct = $this->createProduct($ownerBusiness, 'Produk Pemilik', 'physical', 20000, 5);
+        $creativeProduct = $this->createProduct($creativeBusiness, 'Paket Foto Mitra', 'creative_service', 50000);
+        $otherProduct = $this->createProduct($otherBusiness, 'Produk Tenant Lain', 'physical', 100000, 10);
+        $customerA = User::factory()->create(['role' => 'customer', 'name' => 'Pelanggan Satu']);
+        $customerB = User::factory()->create(['role' => 'customer', 'name' => 'Pelanggan Dua']);
+
+        $this->actingAs($customerA)->post(route('cart.items.store'), ['product_id' => $ownerProduct->id, 'qty' => 3])
+            ->assertSessionHas('success');
+        $this->post(route('cart.items.store'), ['product_id' => $creativeProduct->id, 'qty' => 2])
+            ->assertSessionHas('success');
+        $this->post(route('cart.items.store'), ['product_id' => $otherProduct->id, 'qty' => 4])
+            ->assertSessionHas('success');
+        $this->actingAs($customerB)->post(route('cart.items.store'), ['product_id' => $ownerProduct->id, 'qty' => 2])
+            ->assertSessionHas('success');
+        $ownerProduct->inventory()->update(['current_stock' => 1]);
+
+        $this->actingAs($owner)->get(route('marketplace.item.show', [
+            'business' => $ownerBusiness->slug,
+            'productSlug' => $ownerProduct->slug,
+        ]))
+            ->assertOk()
+            ->assertSee('Akun usaha tidak melakukan pembelian lewat keranjang.')
+            ->assertDontSee('Tambah ke Keranjang');
+
+        $this->actingAs($creativePartner)->get(route('marketplace.item.show', [
+            'business' => $creativeBusiness->slug,
+            'productSlug' => $creativeProduct->slug,
+        ]))
+            ->assertOk()
+            ->assertSee('Akun usaha tidak melakukan pembelian lewat keranjang.')
+            ->assertDontSee('Tambah ke Keranjang');
+
+        $ownerResponse = $this->actingAs($owner)->get(route('cart.index'));
+        $ownerResponse->assertOk()
+            ->assertSee('Produk Usaha Anda di Keranjang Pelanggan')
+            ->assertSee('Pelanggan Satu')
+            ->assertSee('Pelanggan Dua')
+            ->assertSee('Produk Pemilik')
+            ->assertSee('Jumlah di Keranjang')
+            ->assertSee('Stok kurang dari minat')
+            ->assertSee('class="cart-count">5</span>', false)
+            ->assertDontSee('Produk Tenant Lain')
+            ->assertDontSee('Paket Foto Mitra');
+        $ownerResponse->assertViewHas('monitorMetrics', fn (array $metrics): bool => $metrics['total_units'] === 5
+            && $metrics['interested_customers'] === 2
+            && $metrics['potential_value'] === 100000.0);
+        $this->get(route('home'))->assertOk()->assertSee('class="cart-count">5</span>', false);
+
+        $creativeResponse = $this->actingAs($creativePartner)->get(route('cart.index'));
+        $creativeResponse->assertOk()
+            ->assertSee('Paket Foto Mitra')
+            ->assertSee('class="cart-count">2</span>', false)
+            ->assertDontSee('Produk Tenant Lain')
+            ->assertDontSee('Produk Pemilik');
+        $creativeResponse->assertViewHas('monitorMetrics', fn (array $metrics): bool => $metrics['total_units'] === 2
+            && $metrics['interested_customers'] === 1
+            && $metrics['potential_value'] === 100000.0);
+        $this->get(route('home'))->assertOk()->assertSee('class="cart-count">2</span>', false);
+
+        $this->actingAs($owner)
+            ->post(route('cart.items.store'), ['product_id' => $creativeProduct->id, 'qty' => 1])
+            ->assertForbidden();
     }
 
     public function test_guest_sees_login_call_to_action_on_item_detail(): void
@@ -270,4 +348,5 @@ class ShoppingCartTest extends TestCase
 
         return $product;
     }
+
 }

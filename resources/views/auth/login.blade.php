@@ -1,13 +1,13 @@
 @extends('layouts.public')
 
-@section('title', 'Masuk — UMKM CONNECT')
+@section('title', 'Masuk — UMKM Connect')
 
 @section('content')
 <div class="auth-wrapper">
     <div class="card">
         <div class="card-header">
             <div>
-                <h1 class="card-title">Masuk ke UMKM CONNECT</h1>
+                <h1 class="card-title">Masuk ke UMKM Connect</h1>
                 <p class="page-subtitle">Akses akun pelanggan, pelaku UMKM, mitra kreatif, atau admin.</p>
             </div>
         </div>

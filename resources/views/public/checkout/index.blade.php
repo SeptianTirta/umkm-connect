@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Checkout — UMKM CONNECT')
+@section('title', 'Checkout — UMKM Connect')
 
 @section('alerts')
     <x-alert />

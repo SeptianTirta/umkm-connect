@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Pesanan Masuk — UMKM CONNECT')
+@section('title', 'Pesanan Masuk — UMKM Connect')
 
 @section('alerts')
     <x-alert />

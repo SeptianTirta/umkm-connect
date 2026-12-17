@@ -46,6 +46,7 @@
         'pricing_alert' => ['label' => 'Peringatan Harga', 'class' => 'badge-danger'],
         'promotion_creative' => ['label' => 'Saran Promosi', 'class' => 'badge-accent'],
         'sales_forecast' => ['label' => 'Proyeksi Penjualan', 'class' => 'badge-info'],
+        'stock_shortage' => ['label' => 'Stok kurang dari minat', 'class' => 'badge-danger'],
     ];
 
     $resolved = $statusMap[$normalized] ?? [

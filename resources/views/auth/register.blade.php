@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Daftar Akun — UMKM CONNECT')
+@section('title', 'Daftar Akun — UMKM Connect')
 
 @section('content')
 <div class="auth-wrapper">

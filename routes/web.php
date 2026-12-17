@@ -29,8 +29,11 @@ Route::get('/stores/{business:slug}/items/{productSlug}', [MarketplaceController
 Route::get('/stores/{business:slug}', [MarketplaceController::class, 'showStore'])
     ->name('marketplace.store.show');
 
+Route::middleware(['auth', 'role:customer,umkm_owner,creative_partner'])
+    ->get('/cart', [CartController::class, 'index'])
+    ->name('cart.index');
+
 Route::middleware(['auth', 'role:customer'])->group(function () {
-    Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
     Route::post('/cart/items', [CartController::class, 'store'])->name('cart.items.store');
     Route::patch('/cart/items/{cartItem}', [CartController::class, 'update'])->name('cart.items.update');
     Route::delete('/cart/items/{cartItem}', [CartController::class, 'destroy'])->name('cart.items.destroy');

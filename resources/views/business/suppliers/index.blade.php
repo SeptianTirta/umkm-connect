@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Pemasok — UMKM CONNECT')
+@section('title', 'Pemasok — UMKM Connect')
 
 @section('content')
     <div class="page-header">

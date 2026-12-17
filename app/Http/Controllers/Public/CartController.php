@@ -21,9 +21,44 @@ class CartController extends Controller
 
     public function index(Request $request): View
     {
-        $summary = $this->cartService->getGroupedSummary($request->user());
+        $user = $request->user();
+        $isBusinessMonitor = in_array($user->role, ['umkm_owner', 'creative_partner'], true);
 
-        return view('public.cart.index', compact('summary'));
+        if (! $isBusinessMonitor) {
+            $summary = $this->cartService->getGroupedSummary($user);
+
+            return view('public.cart.index', [
+                'isBusinessMonitor' => false,
+                'summary' => $summary,
+            ]);
+        }
+
+        $business = $user->currentBusiness();
+        $monitorItems = $business
+            ? CartItem::query()
+                ->with(['cart.customer', 'product.category', 'product.inventory'])
+                ->whereHas('product', fn ($query) => $query->where('business_id', $business->id))
+                ->latest('updated_at')
+                ->get()
+            : collect();
+        $monitorMetrics = [
+            'total_units' => (int) $monitorItems->sum('qty'),
+            'interested_customers' => $monitorItems
+                ->pluck('cart.customer_id')
+                ->filter()
+                ->unique()
+                ->count(),
+            'potential_value' => (float) $monitorItems->sum(
+                fn (CartItem $item): float => $item->qty * (float) ($item->product?->price ?? 0)
+            ),
+        ];
+
+        return view('public.cart.index', compact(
+            'business',
+            'isBusinessMonitor',
+            'monitorItems',
+            'monitorMetrics'
+        ));
     }
 
     public function store(AddToCartRequest $request): RedirectResponse

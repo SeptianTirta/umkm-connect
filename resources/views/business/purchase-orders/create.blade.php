@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Buat Purchase Order — UMKM CONNECT')
+@section('title', 'Buat Purchase Order — UMKM Connect')
 
 @section('content')
     @php

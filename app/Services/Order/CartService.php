@@ -37,6 +37,7 @@ class CartService
                 ->lockForUpdate()
                 ->findOrFail($product->id);
             $this->ensureProductIsAvailable($product);
+            $this->ensureProductIsNotOwnedByCustomer($customer, $product);
 
             $existingItem = CartItem::query()
                 ->where('cart_id', $cart->id)
@@ -196,6 +197,15 @@ class CartService
         if ($availableStock < 1 || $qty > $availableStock) {
             throw ValidationException::withMessages([
                 'qty' => "Stok tersedia hanya {$availableStock} unit.",
+            ]);
+        }
+    }
+
+    private function ensureProductIsNotOwnedByCustomer(User $customer, Product $product): void
+    {
+        if ($customer->currentBusiness()?->id === $product->business_id) {
+            throw ValidationException::withMessages([
+                'product_id' => 'Anda tidak dapat menambahkan atau membeli produk dari usaha Anda sendiri.',
             ]);
         }
     }

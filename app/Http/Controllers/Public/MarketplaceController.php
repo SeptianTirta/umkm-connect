@@ -48,6 +48,15 @@ class MarketplaceController extends Controller
     public function catalog(MarketplaceCatalogRequest $request): View
     {
         $filters = $request->validated();
+        foreach (['q', 'city'] as $filter) {
+            if (isset($filters[$filter])) {
+                $filters[$filter] = trim($filters[$filter]);
+                if ($filters[$filter] === '') {
+                    unset($filters[$filter]);
+                }
+            }
+        }
+
         $products = $this->applyFilters($this->visibleProducts()->with(['business', 'category', 'inventory']), $filters)
             ->paginate(12)
             ->withQueryString();
@@ -137,9 +146,14 @@ class MarketplaceController extends Controller
     private function applyFilters(Builder $products, array $filters): Builder
     {
         if (! empty($filters['q'])) {
-            $products->where(function (Builder $query) use ($filters): void {
-                $query->where('name', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('description', 'like', '%'.$filters['q'].'%');
+            $searchTerm = mb_strtolower($filters['q'], 'UTF-8');
+            $searchPattern = '%'.$searchTerm.'%';
+            $products->where(function (Builder $query) use ($searchPattern): void {
+                $query->whereRaw('LOWER(products.name) LIKE ?', [$searchPattern])
+                    ->orWhereRaw('LOWER(products.description) LIKE ?', [$searchPattern])
+                    ->orWhereHas('business', fn (Builder $business) => $business
+                        ->where('verification_status', 'approved')
+                        ->whereRaw('LOWER(businesses.name) LIKE ?', [$searchPattern]));
             });
         }
 
@@ -154,11 +168,13 @@ class MarketplaceController extends Controller
         if (! empty($filters['city']) || ! empty($filters['district'])) {
             $products->whereHas('business', function (Builder $business) use ($filters): void {
                 if (! empty($filters['city'])) {
-                    $business->where('city', 'like', '%'.$filters['city'].'%');
+                    $cityPattern = '%'.mb_strtolower($filters['city'], 'UTF-8').'%';
+                    $business->whereRaw('LOWER(businesses.city) LIKE ?', [$cityPattern]);
                 }
 
                 if (! empty($filters['district'])) {
-                    $business->where('district', 'like', '%'.$filters['district'].'%');
+                    $districtPattern = '%'.mb_strtolower($filters['district'], 'UTF-8').'%';
+                    $business->whereRaw('LOWER(businesses.district) LIKE ?', [$districtPattern]);
                 }
             });
         }

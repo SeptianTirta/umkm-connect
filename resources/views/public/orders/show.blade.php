@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Detail '.$order->order_number.' — UMKM CONNECT')
+@section('title', 'Detail '.$order->order_number.' — UMKM Connect')
 
 @section('alerts')
     <x-alert />
@@ -30,7 +30,7 @@
                         <article class="order-item-line">
                             <div>
                                 <strong>{{ $item->product_name_snapshot }}</strong>
-                                <span class="text-muted">{{ $item->qty }} × Rp {{ number_format((float) $item->unit_price, 0, ',', '.') }}</span>
+                                <span class="text-muted">{{ $item->qty }} &times; Rp {{ number_format((float) $item->unit_price, 0, ',', '.') }}</span>
                             </div>
                             <strong>Rp {{ number_format((float) $item->subtotal, 0, ',', '.') }}</strong>
                         </article>
@@ -75,7 +75,19 @@
                         </div>
                         <div>
                             <dt>Nomor Rekening</dt>
-                            <dd>{{ $order->business->bank_account_number ?: 'Belum diinformasikan' }}</dd>
+                            <dd class="copy-row">
+                                <strong>{{ $order->business->bank_account_number ?: 'Belum diinformasikan' }}</strong>
+                                @if ($order->business->bank_account_number)
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary btn-sm"
+                                        data-copy="{{ $order->business->bank_account_number }}"
+                                        data-copy-label="Nomor rekening {{ $order->business->bank_name }}"
+                                    >
+                                        Salin Rekening
+                                    </button>
+                                @endif
+                            </dd>
                         </div>
                         <div>
                             <dt>Atas Nama</dt>
@@ -128,7 +140,7 @@
                                 <span class="form-error">{{ $message }}</span>
                             @enderror
                         </div>
-                        <button class="btn btn-primary btn-block" type="submit">Kirim Bukti Transfer</button>
+                        <button class="btn btn-accent btn-block" type="submit">Kirim Bukti Transfer</button>
                     </form>
                 @elseif ($order->payment?->status === 'proof_submitted')
                     <div class="alert alert-info" role="status">

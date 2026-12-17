@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'AI Business Assistant — UMKM CONNECT')
+@section('title', 'AI Business Assistant — UMKM Connect')
 
 @section('content')
     <header class="page-header">

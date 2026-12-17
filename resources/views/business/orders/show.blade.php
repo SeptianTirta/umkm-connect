@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Detail '.$order->order_number.' — UMKM CONNECT')
+@section('title', 'Detail '.$order->order_number.' — UMKM Connect')
 
 @section('alerts')
     <x-alert />

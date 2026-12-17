@@ -1,17 +1,95 @@
 @extends('layouts.public')
 
-@section('title', 'Keranjang Belanja — UMKM CONNECT')
+@section('title', 'Keranjang Belanja — UMKM Connect')
 
 @section('alerts')
     <x-alert />
 @endsection
 
 @section('content')
+    @if ($isBusinessMonitor)
+        <header class="page-header">
+            <div>
+                <h1 class="page-title">Produk Usaha Anda di Keranjang Pelanggan</h1>
+                <p class="page-subtitle">Daftar ini menampilkan produk milik usaha Anda yang sedang disimpan pelanggan di keranjang sebelum checkout.</p>
+            </div>
+        </header>
+
+        <div class="grid grid-3 mb-lg">
+            <x-metric-card
+                title="Total Unit di Keranjang"
+                :value="number_format($monitorMetrics['total_units'], 0, ',', '.')"
+                subtitle="Jumlah unit produk usaha Anda"
+                variant="primary"
+            />
+            <x-metric-card
+                title="Pelanggan Tertarik"
+                :value="number_format($monitorMetrics['interested_customers'], 0, ',', '.')"
+                subtitle="Pelanggan unik yang menyimpan produk"
+            />
+            <x-metric-card
+                title="Estimasi Potensi Nilai"
+                :value="'Rp '.number_format($monitorMetrics['potential_value'], 0, ',', '.')"
+                subtitle="Perkiraan nilai sebelum checkout"
+                variant="success"
+            />
+        </div>
+
+        @if ($monitorItems->isEmpty())
+            <x-empty-state
+                title="Belum ada produk usaha Anda di keranjang pelanggan."
+                description="Produk usaha Anda yang disimpan pelanggan akan muncul di sini sebelum mereka checkout."
+            />
+        @else
+            <div class="table-responsive card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Nama Produk</th>
+                            <th scope="col">Nama Pelanggan</th>
+                            <th scope="col">Jumlah di Keranjang</th>
+                            <th scope="col">Sisa Stok Saat Ini</th>
+                            <th scope="col">Estimasi Subtotal</th>
+                            <th scope="col">Waktu Ditambahkan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($monitorItems as $item)
+                            @php($currentStock = $item->product?->item_type === 'physical' ? (int) ($item->product->inventory?->current_stock ?? 0) : null)
+                            <tr>
+                                <td>
+                                    <strong>{{ $item->product?->name ?? 'Produk tidak tersedia' }}</strong>
+                                    @if ($item->product?->category)
+                                        <span class="text-muted">{{ $item->product->category->name }}</span>
+                                    @endif
+                                </td>
+                                <td>{{ $item->cart?->customer?->name ?? 'Pelanggan tidak tersedia' }}</td>
+                                <td>{{ number_format($item->qty, 0, ',', '.') }}</td>
+                                <td>
+                                    @if ($currentStock !== null)
+                                        {{ number_format($currentStock, 0, ',', '.') }} {{ $item->product->unit }}
+                                        @if ($currentStock < $item->qty)
+                                            <x-status-badge status="stock_shortage" />
+                                        @endif
+                                    @else
+                                        <span class="text-muted">Tidak menggunakan stok fisik</span>
+                                    @endif
+                                </td>
+                                <td>Rp {{ number_format($item->qty * (float) ($item->product?->price ?? 0), 0, ',', '.') }}</td>
+                                <td>{{ $item->created_at?->format('d M Y, H:i') ?? '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    @else
     <header class="page-header">
         <div>
             <h1 class="page-title">Keranjang Belanja</h1>
             <p class="page-subtitle">Item dikelompokkan berdasarkan toko atau mitra kreatif.</p>
         </div>
+        <a class="btn btn-outline" href="{{ route('orders.index') }}">Lihat Pesanan Saya sebagai Pembeli</a>
     </header>
 
     @if (empty($summary['groups']))
@@ -119,5 +197,6 @@
                 <a class="btn btn-outline btn-block" href="{{ route('marketplace.catalog') }}">Lanjut Belanja</a>
             </aside>
         </div>
+    @endif
     @endif
 @endsection

@@ -55,17 +55,24 @@ class PublicMarketplaceTest extends TestCase
             ->assertSee('Marketplace Usaha Lokal')
             ->assertSee('Kopi Lokal')
             ->assertSee('Paket Desain')
+            ->assertDontSee('href="'.route('cart.index').'"', false)
             ->assertDontSee('Laravel');
 
         $this->get(route('marketplace.catalog'))
             ->assertOk()
             ->assertSee('Kopi Lokal')
-            ->assertSee('Paket Desain');
+            ->assertSee('Paket Desain')
+            ->assertDontSee('href="'.route('cart.index').'"', false);
 
         $this->get(route('marketplace.creative'))
             ->assertOk()
             ->assertSee('Paket Desain')
-            ->assertDontSee('Kopi Lokal');
+            ->assertDontSee('Kopi Lokal')
+            ->assertDontSee('href="'.route('cart.index').'"', false);
+
+        $this->get(route('marketplace.regional'))
+            ->assertOk()
+            ->assertDontSee('href="'.route('cart.index').'"', false);
     }
 
     public function test_catalog_filters_by_keyword_category_region_and_price_order(): void
@@ -94,6 +101,22 @@ class PublicMarketplaceTest extends TestCase
             ->assertSee('Teh Melati Murah')
             ->assertSee('Teh Melati Premium')
             ->assertDontSee('Teh Hitam Garut');
+
+        $this->get(route('marketplace.catalog', [
+            'q' => '  TOKO BANDUNG  ',
+            'city' => '  KOTA BANDUNG  ',
+        ]))
+            ->assertOk()
+            ->assertSee('Teh Melati Murah')
+            ->assertSee('Teh Melati Premium')
+            ->assertDontSee('Teh Hitam Garut')
+            ->assertViewHas('filters', fn (array $filters): bool => $filters['q'] === 'TOKO BANDUNG'
+                && $filters['city'] === 'KOTA BANDUNG');
+
+        $this->get(route('marketplace.catalog', ['q' => '  TEH MELATI MURAH  ']))
+            ->assertOk()
+            ->assertSee('Teh Melati Murah')
+            ->assertDontSee('Teh Melati Premium');
 
         $this->get(route('marketplace.catalog', ['category' => 'kerajinan']))
             ->assertOk()

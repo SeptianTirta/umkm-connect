@@ -6,7 +6,7 @@
 @section('content')
 <div class="page-header">
     <div>
-        <h1 class="page-title">Overview Ekosistem UMKM CONNECT</h1>
+        <h1 class="page-title">Overview Ekosistem UMKM Connect</h1>
         <p class="page-subtitle">Pantau pengajuan usaha baru dan distribusi akun di seluruh platform.</p>
     </div>
     <a href="{{ route('admin.businesses.index', ['status' => 'pending']) }}" class="btn btn-primary">

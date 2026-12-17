@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Data Regional — UMKM CONNECT')
+@section('title', 'Data Regional — UMKM Connect')
 
 @section('alerts')
     <x-alert />
@@ -11,11 +11,11 @@
         <div>
             <p class="eyebrow">Ekosistem Bisnis Lokal</p>
             <h1 class="page-title">Dashboard Regional</h1>
-            <p class="page-subtitle">Ringkasan UMKM terverifikasi, produk aktif, dan transaksi selesai secara agregat.</p>
+            <p class="page-subtitle">Ringkasan UMKM terverifikasi dan produk aktif secara agregat.</p>
         </div>
     </header>
 
-    <div class="grid grid-4 mb-lg">
+    <div class="grid grid-2 mb-lg">
         <x-metric-card
             title="UMKM Terverifikasi"
             :value="number_format($analytics['verified_businesses_count'], 0, ',', '.')"
@@ -23,20 +23,9 @@
             variant="primary"
         />
         <x-metric-card
-            title="Produk &amp; Jasa Aktif"
+            title="Produk & Jasa Aktif"
             :value="number_format($analytics['active_items_count'], 0, ',', '.')"
             subtitle="Item aktif dari usaha terverifikasi"
-        />
-        <x-metric-card
-            title="Transaksi Selesai"
-            :value="number_format($analytics['completed_transactions_count'], 0, ',', '.')"
-            subtitle="Pesanan berstatus completed"
-        />
-        <x-metric-card
-            title="Nilai Transaksi Regional"
-            :value="'Rp '.number_format($analytics['regional_gmv'], 0, ',', '.')"
-            subtitle="GMV pesanan selesai"
-            variant="success"
         />
     </div>
 
@@ -87,8 +76,6 @@
                                 <th scope="col">Kota / Kabupaten</th>
                                 <th scope="col">UMKM Terverifikasi</th>
                                 <th scope="col">Produk &amp; Jasa Aktif</th>
-                                <th scope="col">Transaksi Selesai</th>
-                                <th scope="col">Nilai Transaksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -102,8 +89,6 @@
                                         </span>
                                     </td>
                                     <td>{{ number_format($region['active_items_count'], 0, ',', '.') }}</td>
-                                    <td>{{ number_format($region['completed_transactions_count'], 0, ',', '.') }}</td>
-                                    <td>Rp {{ number_format($region['completed_gmv'], 0, ',', '.') }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -131,8 +116,6 @@
                                 <th scope="col">Kategori</th>
                                 <th scope="col">UMKM Terverifikasi</th>
                                 <th scope="col">Item Aktif</th>
-                                <th scope="col">Transaksi Selesai</th>
-                                <th scope="col">Nilai Transaksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -146,8 +129,6 @@
                                         </span>
                                     </td>
                                     <td>{{ number_format($category['active_items_count'], 0, ',', '.') }}</td>
-                                    <td>{{ number_format($category['completed_transactions_count'], 0, ',', '.') }}</td>
-                                    <td>Rp {{ number_format($category['completed_gmv'], 0, ',', '.') }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -79,6 +79,12 @@ class CheckoutService
                         ]);
                     }
 
+                    if ($customer->currentBusiness()?->id === $businessId) {
+                        throw ValidationException::withMessages([
+                            'cart' => 'Anda tidak dapat menambahkan atau membeli produk dari usaha Anda sendiri.',
+                        ]);
+                    }
+
                     if ($product->item_type === 'physical') {
                         $hasPhysicalProduct = true;
                         $inventory = Inventory::query()

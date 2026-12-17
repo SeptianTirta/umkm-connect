@@ -14,8 +14,12 @@ class AuthTest extends TestCase
 
     public function test_guest_can_view_login_and_register_pages(): void
     {
-        $this->get(route('login'))->assertStatus(200);
-        $this->get(route('register'))->assertStatus(200);
+        $this->get(route('login'))
+            ->assertStatus(200)
+            ->assertDontSee('href="'.route('cart.index').'"', false);
+        $this->get(route('register'))
+            ->assertStatus(200)
+            ->assertDontSee('href="'.route('cart.index').'"', false);
     }
 
     public function test_admin_can_login_and_is_redirected_to_admin_dashboard(): void
